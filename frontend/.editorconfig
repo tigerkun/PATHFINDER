@@ -1,0 +1,6 @@
+root = false
+
+[*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json}]
+end_of_line = lf
+insert_final_newline = true
+charset = utf-8
