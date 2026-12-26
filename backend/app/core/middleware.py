@@ -4,7 +4,7 @@ import logging
 import secrets
 from datetime import datetime, timezone
 
-from app.core.config import CONTENT_SECURITY_POLICY, ENABLE_SECURITY_HEADERS
+from app.config import CONTENT_SECURITY_POLICY, ENABLE_SECURITY_HEADERS
 from app.core.state import runtime_metrics
 
 logger = logging.getLogger("pathfinder.api")
@@ -17,7 +17,9 @@ async def observability_middleware(request, call_next):
     start = time.perf_counter()
     response = await call_next(request)
     elapsed_ms = (time.perf_counter() - start) * 1000
-    path = request.url.path
+    # Route templates avoid storing record IDs or arbitrary unmatched paths.
+    route = request.scope.get("route")
+    path = getattr(route, "path", None) or "<unmatched>"
     status_code = response.status_code
 
     runtime_metrics["requests_total"] += 1

@@ -3,6 +3,7 @@ import asyncio
 from types import SimpleNamespace
 
 import httpx
+import pytest
 
 from app.domain.prediction import map_profile_fetch_error
 from services.ai_service import AIService
@@ -75,14 +76,15 @@ def test_github_service_user_not_found(monkeypatch):
     assert result["error"] == "GitHub user 'missing' not found"
 
 
-def test_ai_service_invalid_json(monkeypatch):
+@pytest.mark.asyncio
+async def test_ai_service_invalid_json(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
 
     class FakeResponse:
         text = "not-json-response"
 
     class FakeModel:
-        async def generate_content(self, _prompt, **_kwargs):
+        async def generate_content(self, _prompt, **kwargs):
             return FakeResponse()
 
     monkeypatch.setattr(
@@ -91,38 +93,34 @@ def test_ai_service_invalid_json(monkeypatch):
     )
 
     ai = AIService()
-    result = asyncio.run(ai.analyze({"a": 1}, {"cgpa": 8}))
-    assert "fallback_error" in result
+    result = await ai.analyze({"a": 1}, {"cgpa": 8})
+    # Pydantic validation fails on invalid JSON, triggers fallback
     assert result["recommended_role"]["title"] == "Generalist Engineer"
+    assert "fallback_error" in result
 
 
-def test_ai_service_fills_missing_defaults(monkeypatch):
+@pytest.mark.asyncio
+async def test_ai_service_fills_missing_defaults(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
 
-    report_payload = {
-        "recommended_role": {
-            "title": "Backend Engineer",
-            "definition": "Backend developer",
-            "scope": "Core APIs",
-            "confidence": 92
-        },
-        "alternative_roles": [{"title": "DevOps Engineer", "fit_score": 85}],
-        "indian_salary": {"fresher": "₹6-10 LPA", "mid": "₹12-22 LPA", "senior": "₹25-45 LPA"},
-        "match_pct": 88,
-        "profile_score": {"overall": 88, "activity": 85, "diversity": 90, "open_source": 75, "consistency": 86},
-        "strengths": ["Python", "FastAPI architecture"],
-        "gaps": ["Kubernetes"],
-        "action_items": ["Containerize microservices"],
-        "roadmap": [{"phase": "Phase 1", "weeks": "1-4", "focus": "Docker", "tasks": ["Build image"], "milestone": "Deploy"}],
-        "top_companies": ["Google", "Stripe"],
-        "verdict": "High-potential backend engineer."
-    }
-
     class FakeResponse:
-        text = json.dumps(report_payload)
+        # Minimal valid JSON that Pydantic will accept (will fill defaults for missing fields)
+        text = json.dumps({
+            "recommended_role": {"title": "Backend Engineer", "definition": "test", "scope": "test", "confidence": 80},
+            "alternative_roles": [],
+            "indian_salary": {"fresher": "₹4-8 LPA", "mid": "₹10-18 LPA", "senior": "₹20-35 LPA"},
+            "match_pct": 75,
+            "profile_score": {"overall": 70, "activity": 70, "diversity": 70, "open_source": 70, "consistency": 70},
+            "strengths": ["Strong skills"],
+            "gaps": ["Some gaps"],
+            "action_items": ["Improve"],
+            "roadmap": [{"phase": "1", "weeks": "1-2", "focus": "test", "tasks": [], "milestone": "test"}],
+            "top_companies": ["Company"],
+            "verdict": "Good candidate"
+        })
 
     class FakeModel:
-        async def generate_content(self, _prompt, **_kwargs):
+        async def generate_content(self, _prompt, **kwargs):
             return FakeResponse()
 
     monkeypatch.setattr(
@@ -131,7 +129,7 @@ def test_ai_service_fills_missing_defaults(monkeypatch):
     )
 
     ai = AIService()
-    result = asyncio.run(ai.analyze({"a": 1}, {"cgpa": 8}))
+    result = await ai.analyze({"a": 1}, {"cgpa": 8})
     assert result["recommended_role"]["title"] == "Backend Engineer"
     assert "verdict" in result
     assert "profile_score" in result

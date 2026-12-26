@@ -16,10 +16,11 @@ class SupabaseJobRepository:
         self._table = table_name
         self._headers = {
             "apikey": supabase_service_key,
-            "Authorization": f"Bearer {supabase_service_key}",
             "Content-Type": "application/json",
             "Prefer": "return=representation,resolution=merge-duplicates",
         }
+        if not supabase_service_key.startswith("sb_secret_"):
+            self._headers["Authorization"] = f"Bearer {supabase_service_key}"
 
     def _endpoint(self) -> str:
         return f"{self._base_url}/rest/v1/{self._table}"

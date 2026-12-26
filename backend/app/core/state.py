@@ -1,6 +1,6 @@
 from services.github_service import GitHubService
 
-from app.core.config import (
+from app.config import (
     DATA_BACKEND,
     JOB_DB_PATH,
     RATE_LIMIT_BACKEND,

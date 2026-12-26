@@ -5,29 +5,66 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.core.config import (
-    ALLOWED_HOSTS,
-    APP_ENV,
-    AUTH_MODE,
+from app.config import settings
+from app.config import (
+    API_VERSION,
+    TIERS,
+    TARGETS,
+    STATUSES,
+    DEFAULTS,
     API_AUTH_KEY,
     API_AUTH_MIN_LENGTH,
-    API_VERSION,
-    CONTENT_SECURITY_POLICY,
-    CORS_ORIGINS,
-    ENABLE_SECURITY_HEADERS,
-    ENABLE_HTTPS_REDIRECT,
+    AUTH_MODE,
+    APP_ENV,
     JWT_SECRET_KEY,
-    DATA_BACKEND,
-    QUEUE_BACKEND,
+    JWT_ALGORITHM,
+    JWT_ISSUER,
+    JWT_AUDIENCE,
+    CORS_ORIGINS,
+    TRUST_PROXY_HEADERS,
+    ENABLE_HTTPS_REDIRECT,
+    ENABLE_SECURITY_HEADERS,
+    ALLOWED_HOSTS,
+    CONTENT_SECURITY_POLICY,
+    RATE_LIMIT_WINDOW_SECONDS,
+    RATE_LIMIT_MAX_REQUESTS,
     RATE_LIMIT_BACKEND,
     RATE_LIMIT_REDIS_URL,
-    STATIC_DIR,
-    SUPABASE_SERVICE_KEY,
+    JOB_TTL_SECONDS,
+    JOB_DB_PATH,
+    DATA_BACKEND,
     SUPABASE_URL,
+    SUPABASE_SERVICE_KEY,
+    SUPABASE_JOBS_TABLE,
+    SUPABASE_PREDICTIONS_TABLE,
+    QUEUE_BACKEND,
+    STATIC_DIR,
     TEMPLATES_DIR,
 )
 from app.core.middleware import observability_middleware
-from app.routers import analytics, meta, ops, prediction, web
+from app.routers.readiness import router as readiness_router
+from app.routers.project_evidence import router as project_evidence_router
+from app.routers import (
+    analytics,
+    meta,
+    ops,
+    prediction,
+    web,
+    resumes_router,
+    jobs_router,
+    opportunities_router,
+    config_router,
+    health_router,
+    integrations_router,
+    enrichment_router,
+    applications_router,
+    resume_wizard_router,
+    ats_router,
+    chatgpt_router,
+    chatgpt_callback_router,
+    companies_router,
+    writing_router,
+)
 
 if not API_AUTH_KEY:
     raise RuntimeError("API_AUTH_KEY must be set before starting the API.")
@@ -56,14 +93,14 @@ if QUEUE_BACKEND not in {"inprocess"}:
 
 app = FastAPI(
     title="Career Intelligence Engine",
-    description="Backend APIs for GitHub-driven career intelligence.",
+    description="Backend APIs for GitHub-driven career intelligence and AI-powered resume tailoring.",
     version=API_VERSION,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS", "PUT", "PATCH"],
     allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
@@ -74,8 +111,28 @@ if ENABLE_HTTPS_REDIRECT:
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.middleware("http")(observability_middleware)
+
+# Pathfinder core routers
 app.include_router(web.router)
 app.include_router(prediction.router)
 app.include_router(meta.router)
 app.include_router(analytics.router)
 app.include_router(ops.router)
+
+# Resume-Matcher routers (integrated as /api/v1/resume/*)
+app.include_router(resumes_router, prefix="/api/v1")
+app.include_router(jobs_router, prefix="/api/v1")
+app.include_router(opportunities_router, prefix="/api/v1")
+app.include_router(readiness_router, prefix="/api/v1")
+app.include_router(project_evidence_router, prefix="/api/v1")
+app.include_router(companies_router, prefix="/api/v1")
+app.include_router(config_router, prefix="/api/v1")
+app.include_router(health_router, prefix="/api/v1")
+app.include_router(integrations_router, prefix="/api/v1")
+app.include_router(enrichment_router, prefix="/api/v1")
+app.include_router(applications_router, prefix="/api/v1")
+app.include_router(resume_wizard_router, prefix="/api/v1")
+app.include_router(ats_router, prefix="/api/v1")
+app.include_router(chatgpt_router, prefix="/api/v1")
+app.include_router(chatgpt_callback_router, prefix="/api/v1")
+app.include_router(writing_router, prefix="/api/v1")

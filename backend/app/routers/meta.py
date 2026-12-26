@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Request
 
-from app.core.config import API_VERSION, DEFAULTS, STATUSES, TARGETS, TIERS
+from app.config import API_VERSION, DEFAULTS, STATUSES, TARGETS, TIERS
 from app.core.state import runtime_metrics
 from services.api_models import ExamplesResponse, FormSchemaResponse, HealthResponse, MetricsResponse, OptionsResponse
 

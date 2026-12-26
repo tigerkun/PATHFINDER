@@ -9,7 +9,7 @@ except ImportError:  # pragma: no cover - optional at runtime
     class InvalidTokenError(Exception):
         pass
 
-from app.core.config import (
+from app.config import (
     AUTH_MODE,
     API_AUTH_KEY,
     API_AUTH_MIN_LENGTH,

@@ -1,4 +1,4 @@
-from app.core.config import JOB_TTL_SECONDS
+from app.config import JOB_TTL_SECONDS
 from app.core.state import job_service
 
 

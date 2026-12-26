@@ -1,6 +1,6 @@
 from services.api_models import PredictSuccessResponse, ProfileResponse
 
-from app.core.config import API_VERSION
+from app.config import API_VERSION
 from app.core.errors import api_error
 from app.core.state import get_ai_engine, gh_engine
 from typing import Dict, Any
