@@ -559,8 +559,10 @@ SUPABASE_JOBS_TABLE = os.getenv("SUPABASE_JOBS_TABLE", "jobs").strip()
 SUPABASE_PREDICTIONS_TABLE = os.getenv("SUPABASE_PREDICTIONS_TABLE", "predictions").strip()
 QUEUE_BACKEND = os.getenv("QUEUE_BACKEND", "inprocess").strip().lower()
 
-STATIC_DIR = BASE_DIR / "static"
-TEMPLATES_DIR = BASE_DIR / "templates"
+# Assets live alongside the app package, including in serverless deployments.
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+STATIC_DIR = BACKEND_DIR / "static"
+TEMPLATES_DIR = BACKEND_DIR / "templates"
 
 # Deprecated compatibility alias. Runtime config I/O is owned by
 # ``settings.config_path`` through ``get_config_path``; downstream tests and
