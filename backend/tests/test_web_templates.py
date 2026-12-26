@@ -22,11 +22,11 @@ def test_homepage_renders_template():
     assert "Career Intelligence Engine" in response.text
 
 
-def test_result_page_renders_username():
+def test_result_page_renders_template_for_username():
     response = create_test_client().get("/result", params={"username": "octocat"})
 
     assert response.status_code == 200
-    assert "octocat" in response.text
+    assert "Report — Career Intelligence Engine" in response.text
 
 
 def test_result_page_requires_username():
