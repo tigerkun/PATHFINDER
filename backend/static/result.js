@@ -156,8 +156,6 @@ async function loadReport() {
             if (res.status === 401 || errorCode === 'UNAUTHORIZED') {
                 const next = window.location.pathname + window.location.search;
                 window.location.assign('/auth/github?next=' + encodeURIComponent(next));
-                return;
-            }
             } else if (res.status === 429 || errorCode === 'RATE_LIMIT_EXCEEDED') {
                 showError('Pathfinder rate limit reached. Please wait a little and retry.');
             } else if (res.status >= 500) {
