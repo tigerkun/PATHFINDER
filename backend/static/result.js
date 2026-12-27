@@ -162,7 +162,8 @@ async function loadReport() {
             } else if (res.status === 429 || errorCode === 'RATE_LIMIT_EXCEEDED') {
                 showError('Pathfinder rate limit reached. Please wait a little and retry.');
             } else if (res.status >= 500) {
-                showError('Pathfinder backend error (' + (errorCode || res.status) + '). Check the server logs; provider credentials may be missing or rejected.');
+                showError('Pathfinder backend error (' + (errorCode || res.status) + '). ' +
+                    (errorMessage || 'The server could not complete this analysis. Please retry later.'));
             } else {
                 showError(errorMessage || 'Pathfinder request failed (' + res.status + ').');
             }
