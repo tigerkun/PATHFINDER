@@ -35,7 +35,11 @@ def _safe_next(value: str | None) -> str:
 
 
 def _cookie_secure(request: Request) -> bool:
-    return request.url.scheme == "https"
+    return (
+        request.url.scheme == "https"
+        or os.getenv("VERCEL") == "1"
+        or os.getenv("APP_ENV", "").lower() in {"production", "prod"}
+    )
 
 
 @router.get("/github")
