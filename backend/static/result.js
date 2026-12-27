@@ -145,11 +145,27 @@ async function loadReport() {
     const apiUrl = `/api/v1/predict/${encodeURIComponent(username)}?${params.toString()}`;
 
     try {
-        const res = await fetch(apiUrl);
-        const json = await res.json();
+        const res = await fetch(apiUrl, { credentials: 'same-origin' });
+        const json = await res.json().catch(() => ({}));
 
-        if (!res.ok || json.status === 'error') {
-            showError(json.message || 'API request failed. Please check your .env keys and try again.');
+        if (!res.ok || json.status === 'error' || json.error) {
+            const apiError = json.error || {};
+            const errorCode = apiError.code || json.code;
+            const errorMessage = apiError.message || json.message || json.detail;
+
+            if (res.status === 401 || errorCode === 'UNAUTHORIZED') {
+                showError(
+                    'Sign-in required: Pathfinder protected this analysis request because this page has no valid login session. ' +
+                    'This is an authentication-flow issue, not evidence that your GitHub, Gemini, or NVIDIA API keys are invalid. ' +
+                    'Please sign in and retry.'
+                );
+            } else if (res.status === 429 || errorCode === 'RATE_LIMIT_EXCEEDED') {
+                showError('Pathfinder rate limit reached. Please wait a little and retry.');
+            } else if (res.status >= 500) {
+                showError('Pathfinder backend error (' + (errorCode || res.status) + '). Check the server logs; provider credentials may be missing or rejected.');
+            } else {
+                showError(errorMessage || 'Pathfinder request failed (' + res.status + ').');
+            }
             return;
         }
 
