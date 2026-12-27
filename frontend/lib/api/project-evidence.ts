@@ -6,6 +6,10 @@ export interface PublicProject {
   description: string | null;
   language: string | null;
   pushed_at: string | null;
+  languages?: Record<string, number>;
+  stars?: number;
+  size_kb?: number;
+  structure?: Record<string, boolean> | null;
 }
 
 export interface PublicProjectsResponse {

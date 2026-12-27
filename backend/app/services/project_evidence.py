@@ -1,5 +1,6 @@
 """Read a bounded page of public GitHub repositories for user review."""
 
+import asyncio
 from urllib.parse import quote
 
 import httpx
@@ -43,7 +44,47 @@ async def fetch_public_projects(username: str, transport: httpx.AsyncBaseTranspo
                 description=row.get("description"),
                 language=row.get("language"),
                 pushed_at=row.get("pushed_at"),
+                stars=max(0, int(row.get("stargazers_count") or 0)),
+                size_kb=max(0, int(row.get("size") or 0)),
             ))
     except (ValueError, TypeError) as exc:
         raise HTTPException(502, "GitHub returned an unexpected response.") from exc
+    # Bound additional requests. Language byte counts describe composition, not quality.
+    async with httpx.AsyncClient(timeout=12, transport=transport) as client:
+        async def languages(project: PublicProject) -> None:
+            try:
+                response = await client.get(
+                    f"https://api.github.com/repos/{quote(username, safe='')}/{quote(project.name, safe='')}/languages"
+                )
+                if response.status_code == 200:
+                    data = response.json()
+                    if isinstance(data, dict):
+                        project.languages = {
+                            key: value for key, value in data.items()
+                            if isinstance(key, str) and isinstance(value, int) and value > 0
+                        }
+            except (httpx.RequestError, ValueError):
+                pass
+        async def structure(project: PublicProject) -> None:
+            try:
+                response = await client.get(
+                    f"https://api.github.com/repos/{quote(username, safe='')}/{quote(project.name, safe='')}/git/trees/HEAD",
+                    params={"recursive": "1"},
+                )
+                if response.status_code != 200:
+                    return
+                data = response.json()
+                if data.get("truncated") or not isinstance(data.get("tree"), list):
+                    return
+                paths = [str(item.get("path", "")).lower() for item in data["tree"]
+                         if isinstance(item, dict) and item.get("type") == "blob"]
+                project.structure = {
+                    "readme": any(p.split("/")[-1].startswith("readme") for p in paths),
+                    "tests": any("/test" in "/" + p or ".test." in p or ".spec." in p for p in paths),
+                    "automation": any(p.startswith(".github/workflows/") for p in paths),
+                }
+            except (httpx.RequestError, ValueError, AttributeError):
+                pass
+        await asyncio.gather(*(languages(project) for project in projects[:5]),
+                             *(structure(project) for project in projects[:3]))
     return PublicProjectsResponse(username=username, projects=projects)

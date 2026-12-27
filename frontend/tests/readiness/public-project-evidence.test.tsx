@@ -99,7 +99,10 @@ describe('public project evidence', () => {
     expect(reviewReadiness).toHaveBeenCalledWith({
       role: 'Developer',
       requirements: ['SQL'],
-      evidence: [{ skill: 'SQL', description: `Built queries (${project.url})` }],
+      evidence: [
+        { skill: 'SQL', description: `Built queries (${project.url})` },
+        { skill: 'TypeScript', description: `GitHub language metadata: portfolio (${project.url}); proficiency unverified.` },
+      ],
     });
   });
 });

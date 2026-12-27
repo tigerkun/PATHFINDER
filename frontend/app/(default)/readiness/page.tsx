@@ -14,9 +14,19 @@ import { catalog } from '@/lib/roadmaps/catalog';
 import { suggestRoadmapTopics } from '@/lib/roadmaps/suggestions';
 import { createWeeklyPlan, readWeeklyPlan, writeWeeklyPlan } from '@/lib/weekly-guidance/plan';
 import { PublicProjectEvidence } from '@/components/readiness/public-project-evidence';
+import type { PublicProject } from '@/lib/api/project-evidence';
+import { PersonalRoadmap } from '@/components/readiness/personal-roadmap';
+import { MarketSnapshot } from '@/components/readiness/market-snapshot';
 import { getApplicationDetail } from '@/lib/api/tracker';
 
 type Evidence = { skill: string; description: string };
+
+const roleRequirements: Record<string, string[]> = {
+  'Backend developer': ['Python', 'SQL', 'REST APIs', 'Testing', 'System design'],
+  'Frontend developer': ['TypeScript', 'React', 'HTML', 'CSS', 'Testing'],
+  'Data engineer': ['Python', 'SQL', 'Data pipelines', 'Data modeling', 'Testing'],
+  'Software engineer': ['Data structures', 'Git', 'Testing', 'System design'],
+};
 
 export default function ReadinessPage() {
   const { t } = useTranslations();
@@ -24,6 +34,7 @@ export default function ReadinessPage() {
   const [requirements, setRequirements] = useState('');
   const [evidence, setEvidence] = useState<Evidence[]>([{ skill: '', description: '' }]);
   const [result, setResult] = useState<ReadinessResponse | null>(null);
+  const [projects, setProjects] = useState<PublicProject[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [planError, setPlanError] = useState(false);
@@ -76,6 +87,16 @@ export default function ReadinessPage() {
     const entries = evidence
       .map((item) => ({ skill: item.skill.trim(), description: item.description.trim() }))
       .filter((item) => item.skill || item.description);
+    const projectEvidence = projects.flatMap((project) => [
+      ...(Object.keys(project.languages ?? {}).length
+        ? Object.keys(project.languages ?? {})
+        : project.language ? [project.language] : []
+      ).map((language) => ({
+        skill: language,
+        description: `GitHub language metadata: ${project.name} (${project.url}); proficiency unverified.`.slice(0, 500),
+      })),
+      ...(project.structure?.tests ? [{ skill: 'Testing', description: `Test-named files found in ${project.url}; execution unverified.` }] : []),
+    ]);
     if (
       !role.trim() ||
       !skills.length ||
@@ -89,7 +110,7 @@ export default function ReadinessPage() {
     setLoading(true);
     try {
       setResult(
-        await reviewReadiness({ role: role.trim(), requirements: skills, evidence: entries })
+        await reviewReadiness({ role: role.trim(), requirements: skills, evidence: [...entries, ...projectEvidence].slice(0, 30) })
       );
     } catch {
       setError(t('readiness.failed'));
@@ -132,6 +153,10 @@ export default function ReadinessPage() {
           </p>
         )}
         <PublicProjectEvidence
+          onProjects={(found) => {
+            setProjects(found);
+            setResult(null);
+          }}
           disabled={loading || evidence.length >= 30}
           onAdd={(entry) => {
             setEvidence((items) =>
@@ -144,6 +169,19 @@ export default function ReadinessPage() {
         />
         <Card className="border border-ink bg-paper">
           <form className="grid gap-6" onSubmit={submit} onChangeCapture={() => setResult(null)}>
+            <label className="grid gap-2 text-sm font-semibold">
+              Start with a role template
+              <select className="border border-ink bg-white p-3 text-ink" value="" disabled={loading}
+                onChange={(event) => {
+                  const selected = event.target.value;
+                  if (!roleRequirements[selected]) return;
+                  setRole(selected);
+                  setRequirements(roleRequirements[selected].join('\n'));
+                }}>
+                <option value="">Choose a role</option>
+                {Object.keys(roleRequirements).map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
             <label className="grid gap-2 text-sm font-semibold">
               {t('readiness.role')}
               <Input
@@ -297,6 +335,9 @@ export default function ReadinessPage() {
             <p className="text-xs text-ink-soft">{t('weeklyPlan.storageNote')}</p>
             {planError && <p role="alert">{t('weeklyPlan.storageError')}</p>}
             <p className="text-xs text-ink-soft">{result.rubric_version}</p>
+            <PersonalRoadmap role={result.role} gaps={result.missing} matched={result.matched.map((item) => item.requirement)} />
+            <MarketSnapshot key={result.role} role={result.role}
+              skills={[...result.missing, ...result.matched.map((item) => item.requirement)]} />
           </section>
         )}
       </main>

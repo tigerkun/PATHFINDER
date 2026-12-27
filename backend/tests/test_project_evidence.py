@@ -12,6 +12,10 @@ from app.services.project_evidence import fetch_public_projects
 
 def test_public_projects_are_bounded_and_exclude_forks_and_archives():
     def respond(request):
+        if request.url.path == "/repos/octocat/project/languages":
+            return httpx.Response(200, json={"Python": 800, "HTML": 200})
+        if request.url.path == "/repos/octocat/project/git/trees/HEAD":
+            return httpx.Response(200, json={"tree": [{"type": "blob", "path": "tests/test_app.py"}, {"type": "blob", "path": "README.md"}]})
         assert request.url.path == "/users/octocat/repos"
         assert request.url.params["per_page"] == "30"
         return httpx.Response(200, json=[
@@ -25,6 +29,8 @@ def test_public_projects_are_bounded_and_exclude_forks_and_archives():
     assert [project.name for project in result.projects] == ["project"]
     assert result.projects[0].url == "https://github.com/octocat/project"
     assert result.projects[0].language == "Python"
+    assert result.projects[0].languages == {"Python": 800, "HTML": 200}
+    assert result.projects[0].structure == {"readme": True, "tests": True, "automation": False}
 
 
 @pytest.mark.parametrize("upstream,expected", [(404, 404), (403, 502), (429, 429), (500, 502)])

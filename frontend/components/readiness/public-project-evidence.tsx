@@ -13,9 +13,11 @@ import { useTranslations } from '@/lib/i18n';
 
 export function PublicProjectEvidence({
   onAdd,
+  onProjects,
   disabled,
 }: {
   onAdd: (entry: { skill: string; description: string }) => void;
+  onProjects?: (projects: PublicProject[]) => void;
   disabled: boolean;
 }) {
   const { t } = useTranslations();
@@ -41,7 +43,9 @@ export function PublicProjectEvidence({
     }
     setLoading(true);
     try {
-      setProjects((await lookupPublicProjects(handle)).projects);
+      const found = (await lookupPublicProjects(handle)).projects;
+      setProjects(found);
+      onProjects?.(found);
     } catch (cause) {
       setError(cause instanceof ProjectLookupError ? cause.kind : 'unavailable');
     } finally {
@@ -76,6 +80,7 @@ export function PublicProjectEvidence({
               onChange={(event) => {
                 setUsername(event.target.value);
                 setProjects(null);
+                onProjects?.([]);
                 setSelected(null);
                 setAdded(false);
                 setError(null);
@@ -111,6 +116,28 @@ export function PublicProjectEvidence({
                 </a>
                 {project.language && <p className="text-xs text-ink-soft">{project.language}</p>}
                 {project.description && <p className="text-sm">{project.description}</p>}
+                {project.languages && Object.keys(project.languages).length > 0 && (
+                  <p className="text-sm">
+                    Language composition:{' '}
+                    {Object.entries(project.languages)
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([name, bytes]) => {
+                        const total = Object.values(project.languages ?? {}).reduce((a, b) => a + b, 0);
+                        return `${name} ${Math.round((bytes / total) * 100)}%`;
+                      })
+                      .join(', ')}
+                  </p>
+                )}
+                <p className="text-xs text-ink-soft">
+                  Public metadata · {project.stars ?? 0} stars · {project.size_kb ?? 0} KB
+                </p>
+                {project.structure && (
+                  <p className="text-sm">
+                    Repository signals · README {project.structure.readme ? 'found' : 'not found'} ·
+                    Tests {project.structure.tests ? 'found' : 'not found'} ·
+                    CI {project.structure.automation ? 'found' : 'not found'}
+                  </p>
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -125,6 +152,23 @@ export function PublicProjectEvidence({
                 >
                   {t('projectEvidence.select')}
                 </Button>
+                {project.language && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => {
+                      onAdd({
+                        skill: project.language!,
+                        description: `GitHub lists ${project.language} as the primary language of ${project.name}. This does not establish individual proficiency. ${project.url}`.slice(0, 500),
+                      });
+                      setAdded(true);
+                    }}
+                  >
+                    Add language evidence
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
