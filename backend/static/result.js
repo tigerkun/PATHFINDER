@@ -154,11 +154,10 @@ async function loadReport() {
             const errorMessage = apiError.message || json.message || json.detail;
 
             if (res.status === 401 || errorCode === 'UNAUTHORIZED') {
-                showError(
-                    'Sign-in required: Pathfinder protected this analysis request because this page has no valid login session. ' +
-                    'This is an authentication-flow issue, not evidence that your GitHub, Gemini, or NVIDIA API keys are invalid. ' +
-                    'Please sign in and retry.'
-                );
+                const next = window.location.pathname + window.location.search;
+                window.location.assign('/auth/github?next=' + encodeURIComponent(next));
+                return;
+            }
             } else if (res.status === 429 || errorCode === 'RATE_LIMIT_EXCEEDED') {
                 showError('Pathfinder rate limit reached. Please wait a little and retry.');
             } else if (res.status >= 500) {
