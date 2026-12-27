@@ -115,7 +115,7 @@ app.middleware("http")(observability_middleware)
 
  # Pathfinder core routers
 app.include_router(auth_router)
-app.include_router(web.router
+app.include_router(web.router)
 app.include_router(prediction.router)
 app.include_router(meta.router)
 app.include_router(analytics.router)
