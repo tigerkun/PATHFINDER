@@ -771,7 +771,7 @@ _PROVIDER_KEY_MAP: dict[str, str] = {
 # default), because the env var may hold a real paid-API key that would then
 # leak to a local/compatible endpoint the user set up expecting no auth.
 _PROVIDERS_WITHOUT_ENV_KEY_FALLBACK: frozenset[str] = frozenset(
-    {"openai_compatible", "ollama", "claude_cli", "chatgpt", "agent"}
+    {"openai_compatible", "ollama", "claude_cli", "chatgpt", "agent", "nvidia_nim"}
 )
 
 
@@ -907,7 +907,7 @@ def get_llm_config() -> LLMConfig:
             logging.warning("Failed to persist gpt-5 migration: %s", e)
 
     api_key = resolve_api_key(stored, provider)
-    api_base = stored.get("api_base") or settings.llm_api_base or ("https://integrate.api.nvidia.com/v1" if provider == "nvidia_nim" else None)
+    api_base = stored.get("api_base") or ("https://integrate.api.nvidia.com/v1" if provider == "nvidia_nim" else settings.llm_api_base or None)
     endpoint_confirmed = saved_endpoint_accepts_key(stored, provider, api_base, api_key)
     if not endpoint_confirmed:
         logging.warning(
