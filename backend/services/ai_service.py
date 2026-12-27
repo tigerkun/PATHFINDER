@@ -1,6 +1,6 @@
+import asyncio
 import os
 import json
-import re
 from typing import Dict
 
 try:
@@ -57,24 +57,27 @@ class AIReport(BaseModel):
     verdict: str
 
 class AIService:
-    MODEL_NAME = "gemini-1.5-flash"
-    PROMPT_VERSION = "2026-04-27.v2"
+    MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    PROMPT_VERSION = "2026-12-27.v3"
+    REQUEST_TIMEOUT_SECONDS = max(5, min(45, int(os.getenv("GEMINI_TIMEOUT_SECONDS", "20"))))
+    MAX_CONCURRENT_REQUESTS = max(1, min(4, int(os.getenv("GEMINI_MAX_CONCURRENT_REQUESTS", "2"))))
 
     def __init__(self):
         api_key = os.getenv("GEMINI_API_KEY")
         self.model = None
         self.init_error = None
+        self._semaphore = asyncio.Semaphore(self.MAX_CONCURRENT_REQUESTS)
         if genai is None:
-            self.init_error = f"Gemini SDK import failed: {GENAI_IMPORT_ERROR}"
+            self.init_error = "Gemini SDK is unavailable."
             return
         if not api_key:
-            self.init_error = "GEMINI_API_KEY is not set in .env file"
+            self.init_error = "GEMINI_API_KEY is not configured on the server."
             return
         try:
             genai.configure(api_key=api_key)
             self.model = genai.GenerativeModel(self.MODEL_NAME)
         except Exception as e:
-            self.init_error = f"Failed to initialize Gemini client: {str(e)}"
+            self.init_error = "Gemini client initialization failed."
 
     def get_metadata(self) -> Dict:
         return {
@@ -83,40 +86,41 @@ class AIService:
         }
 
     async def analyze(self, metrics: Dict, context: Dict) -> Dict:
+        """Make one bounded Gemini request; never fabricate a report or switch providers."""
         if not self.model:
-            return {"error": self.init_error or "Gemini client is not initialized"}
+            return {"error": self.init_error or "Gemini client is not initialized."}
 
-        prompt = self._build_prompt(metrics, context)
+        acquired = False
         try:
-            # Use structured output via response_mime_type
-            response = await self.model.generate_content(
-                prompt,
-                generation_config={"response_mime_type": "application/json"}
+            await asyncio.wait_for(self._semaphore.acquire(), timeout=2)
+            acquired = True
+            prompt = self._build_prompt(metrics, context)
+            response = await asyncio.wait_for(
+                self.model.generate_content_async(
+                    prompt,
+                    generation_config={
+                        "response_mime_type": "application/json",
+                        "temperature": 0.2,
+                        "max_output_tokens": 2048,
+                    },
+                ),
+                timeout=self.REQUEST_TIMEOUT_SECONDS,
             )
-
-            # Pydantic validation replaces regex/json.loads
-            parsed = AIReport.model_validate_json(response.text)
+            response_text = getattr(response, "text", None)
+            if not response_text:
+                return {"error": "Gemini returned an empty response."}
+            try:
+                parsed = AIReport.model_validate_json(response_text)
+            except Exception:
+                return {"error": "Gemini returned a response that did not match the required report schema."}
             return parsed.model_dump()
-
-        except Exception as e:
-            # Fallback to a "Safe Report" instead of raw error to maintain resilience
-            return self._get_safe_fallback(e)
-
-    def _get_safe_fallback(self, error: Exception) -> Dict:
-        return {
-            "recommended_role": {"title": "Generalist Engineer", "definition": "Versatile software dev", "scope": "Fallback analysis", "confidence": 50},
-            "alternative_roles": [],
-            "indian_salary": {"fresher": "₹4-8 LPA", "mid": "₹10-18 LPA", "senior": "₹20-35 LPA"},
-            "match_pct": 50,
-            "profile_score": {"overall": 50, "activity": 50, "diversity": 50, "open_source": 50, "consistency": 50},
-            "strengths": ["Profile processed with fallback"],
-            "gaps": ["AI validation failed"],
-            "action_items": ["Verify GitHub data"],
-            "roadmap": [],
-            "top_companies": ["Industry Standard"],
-            "verdict": "Analysis completed via safety fallback.",
-            "fallback_error": str(error)
-        }
+        except asyncio.TimeoutError:
+            return {"error": "Gemini request timed out or capacity is currently full. No retry or provider fallback was attempted."}
+        except Exception as exc:
+            return {"error": f"Gemini request failed ({type(exc).__name__}). No retry or provider fallback was attempted."}
+        finally:
+            if acquired:
+                self._semaphore.release()
 
     def _build_prompt(self, metrics: Dict, context: Dict) -> str:
         # ... (Keep prompt logic, but remove "Return ONLY JSON" as we use mime_type)
