@@ -42,9 +42,22 @@ class MemoryRateLimiter:
 
 
 class RedisRateLimiter:
+    # INCR and EXPIRE must be one atomic operation. Otherwise a process crash
+    # between the two commands can leave a permanent counter in Redis.
+    _INCREMENT_SCRIPT = """
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then
+    redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+local ttl = redis.call('TTL', KEYS[1])
+return {count, ttl}
+"""
+
     def __init__(self, redis_url: str, window_seconds: int, max_requests: int, key_prefix: str = "pf:rl"):
         if redis is None:
             raise RuntimeError("Redis mode requires 'redis' package to be installed.")
+        if window_seconds <= 0 or max_requests <= 0:
+            raise ValueError("Rate-limit window and request limit must be positive.")
         self.window_seconds = window_seconds
         self.max_requests = max_requests
         self.key_prefix = key_prefix
@@ -52,10 +65,9 @@ class RedisRateLimiter:
 
     def check(self, client_id: str) -> RateLimitResult:
         key = self._key(client_id)
-        current_count = int(self.client.incr(key))
-        if current_count == 1:
-            self.client.expire(key, self.window_seconds)
-        ttl = int(self.client.ttl(key))
+        current_count, ttl = self.client.eval(self._INCREMENT_SCRIPT, 1, key, self.window_seconds)
+        current_count = int(current_count)
+        ttl = int(ttl)
         retry_after = self.window_seconds if ttl < 0 else max(1, ttl)
         is_allowed = current_count <= self.max_requests
         remaining = max(0, self.max_requests - current_count)
