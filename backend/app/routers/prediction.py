@@ -83,7 +83,22 @@ async def profile(request: Request, username: str):
     unauthorized = require_api_key(request)
     if unauthorized:
         return unauthorized
-    return await run_profile_metrics(username)
+    client_ip = get_client_ip(request)
+    allowed, remaining, retry_after = check_rate_limit(client_ip)
+    if not allowed:
+        return api_error(
+            request,
+            429,
+            "RATE_LIMIT_EXCEEDED",
+            "Rate limit exceeded. Please retry later.",
+            {"retry_after_seconds": retry_after},
+            headers={"Retry-After": str(retry_after), "X-RateLimit-Remaining": "0"},
+        )
+    response = await run_profile_metrics(username)
+    if isinstance(response, JSONResponse):
+        response.headers["X-RateLimit-Remaining"] = str(max(0, remaining))
+        return response
+    return JSONResponse(content=response, headers={"X-RateLimit-Remaining": str(max(0, remaining))})
 
 
 @router.post(
@@ -200,6 +215,17 @@ async def retry_predict_job(request: Request, job_id: str):
     unauthorized = require_api_key(request)
     if unauthorized:
         return unauthorized
+    client_ip = get_client_ip(request)
+    allowed, _, retry_after = check_rate_limit(client_ip)
+    if not allowed:
+        return api_error(
+            request,
+            429,
+            "RATE_LIMIT_EXCEEDED",
+            "Rate limit exceeded. Please retry later.",
+            {"retry_after_seconds": retry_after},
+            headers={"Retry-After": str(retry_after), "X-RateLimit-Remaining": "0"},
+        )
     retried = job_service.retry_job(job_id, run_prediction=run_prediction)
     if not retried:
         return api_error(request, 404, "JOB_NOT_FOUND", "Job not found")

@@ -568,6 +568,7 @@ SUPPORTED_PROVIDERS = [
     "xai",
     "openai_compatible",
     "ollama",
+    "nvidia_nim",
 ]
 
 
@@ -683,6 +684,13 @@ async def update_api_keys(request: ApiKeysUpdateRequest) -> ApiKeysUpdateRespons
         elif "ollama" in stored_keys:
             del stored_keys["ollama"]
         updated.append("ollama")
+
+    if request.nvidia_nim is not None:
+        if request.nvidia_nim:
+            stored_keys["nvidia_nim"] = request.nvidia_nim
+        else:
+            stored_keys.pop("nvidia_nim", None)
+        updated.append("nvidia_nim")
 
     save_api_keys_to_config(stored_keys)
     invalidate_config_cache()

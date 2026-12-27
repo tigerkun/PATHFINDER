@@ -160,3 +160,41 @@ def test_analytics_and_ops_endpoints():
     ready = client.get("/api/v1/ready")
     assert ready.status_code == 200
     assert ready.json()["status"] == "ready"
+
+
+def test_profile_rate_limit_blocks_upstream_call(monkeypatch):
+    def fake_check_rate_limit(_):
+        return False, 0, 11
+
+    async def should_not_fetch_profile(_username):
+        raise AssertionError("profile fetch must not run after rate limiting")
+
+    monkeypatch.setattr("app.routers.prediction.check_rate_limit", fake_check_rate_limit)
+    monkeypatch.setattr("app.routers.prediction.run_profile_metrics", should_not_fetch_profile)
+    response = client.get(
+        "/api/v1/profile/octocat",
+        headers={"X-API-Key": "test-key-123456789"},
+    )
+
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "11"
+    assert response.headers["X-RateLimit-Remaining"] == "0"
+
+
+def test_job_retry_rate_limit_blocks_retry(monkeypatch):
+    def fake_check_rate_limit(_):
+        return False, 0, 9
+
+    def should_not_retry(*_args, **_kwargs):
+        raise AssertionError("job retry must not run after rate limiting")
+
+    monkeypatch.setattr("app.routers.prediction.check_rate_limit", fake_check_rate_limit)
+    monkeypatch.setattr("app.routers.prediction.job_service.retry_job", should_not_retry)
+    response = client.post(
+        "/api/v1/predict/jobs/nonexistent/retry",
+        headers={"X-API-Key": "test-key-123456789"},
+    )
+
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == "9"
+    assert response.headers["X-RateLimit-Remaining"] == "0"

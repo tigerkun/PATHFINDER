@@ -145,11 +145,27 @@ async function loadReport() {
     const apiUrl = `/api/v1/predict/${encodeURIComponent(username)}?${params.toString()}`;
 
     try {
-        const res = await fetch(apiUrl);
-        const json = await res.json();
+        const res = await fetch(apiUrl, {
+            credentials: 'same-origin',
+            headers: { 'X-Pathfinder-Request': '1' }
+        });
+        const json = await res.json().catch(() => ({}));
 
-        if (!res.ok || json.status === 'error') {
-            showError(json.message || 'API request failed. Please check your .env keys and try again.');
+        if (!res.ok || json.status === 'error' || json.error) {
+            const apiError = json.error || {};
+            const errorCode = apiError.code || json.code;
+            const errorMessage = apiError.message || json.message || json.detail;
+
+            if (res.status === 401 || errorCode === 'UNAUTHORIZED') {
+                const next = window.location.pathname + window.location.search;
+                window.location.assign('/auth/github?next=' + encodeURIComponent(next));
+            } else if (res.status === 429 || errorCode === 'RATE_LIMIT_EXCEEDED') {
+                showError('Pathfinder rate limit reached. Please wait a little and retry.');
+            } else if (res.status >= 500) {
+                showError('Pathfinder backend error (' + (errorCode || res.status) + '). Check the server logs; provider credentials may be missing or rejected.');
+            } else {
+                showError(errorMessage || 'Pathfinder request failed (' + res.status + ').');
+            }
             return;
         }
 

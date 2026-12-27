@@ -78,6 +78,14 @@ def _require_jwt(request: Request):
 
 
 def _extract_bearer_token(request: Request) -> str:
+    cookie_token = request.cookies.get("pathfinder_session", "").strip()
+    if cookie_token:
+        # Require a non-simple same-origin request header for cookie auth to
+        # prevent cross-site forms and top-level navigations from triggering
+        # authenticated API work through the session cookie.
+        if request.headers.get("x-pathfinder-request") != "1":
+            return ""
+        return cookie_token
     auth_header = request.headers.get("authorization", "").strip()
     if not auth_header.lower().startswith("bearer "):
         return ""

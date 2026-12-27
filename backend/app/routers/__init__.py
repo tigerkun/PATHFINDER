@@ -1,5 +1,6 @@
 """API routers."""
 
+from app.routers.auth import router as auth_router
 from app.routers.applications import router as applications_router
 from app.routers.ats import router as ats_router
 from app.routers.chatgpt import callback_router as chatgpt_callback_router
@@ -16,6 +17,7 @@ from app.routers.resumes import router as resumes_router
 from app.routers.writing import router as writing_router
 
 __all__ = [
+    "auth_router",
     "resumes_router",
     "jobs_router",
     "opportunities_router",

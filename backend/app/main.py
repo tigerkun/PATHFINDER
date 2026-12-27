@@ -46,6 +46,7 @@ from app.routers.readiness import router as readiness_router
 from app.routers.project_evidence import router as project_evidence_router
 from app.routers import (
     analytics,
+    auth_router,
     meta,
     ops,
     prediction,
@@ -112,7 +113,8 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.middleware("http")(observability_middleware)
 
-# Pathfinder core routers
+ # Pathfinder core routers
+app.include_router(auth_router)
 app.include_router(web.router)
 app.include_router(prediction.router)
 app.include_router(meta.router)

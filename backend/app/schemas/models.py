@@ -1056,6 +1056,7 @@ class ApiKeysUpdateRequest(BaseModel):
     # Local/self-hosted providers that may sit behind an auth proxy.
     openai_compatible: str | None = None
     ollama: str | None = None
+    nvidia_nim: str | None = None
 
 
 class ApiKeysUpdateResponse(BaseModel):

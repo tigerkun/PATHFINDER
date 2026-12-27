@@ -302,6 +302,7 @@ class Settings(BaseSettings):
     # LLM Configuration
     llm_provider: Literal[
         "openai",
+        "nvidia_nim",
         "openai_compatible",
         "azure_foundry",
         "anthropic",
@@ -323,7 +324,7 @@ class Settings(BaseSettings):
     firecrawl_api_key: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
-    gemini_api_key: str = ""
+    nvidia_api_key: str = ""
     xai_api_key: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
