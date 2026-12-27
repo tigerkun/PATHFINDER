@@ -245,7 +245,7 @@ def _normalize_api_base(
 
     # OpenAI / OpenAI-compatible: preserve the URL as-is. The OpenAI client
     # resolves paths correctly whether the base includes /v1 or not.
-    if provider in ("openai", "openai_compatible"):
+    if provider in ("openai", "openai_compatible", "nvidia_nim"):
         return base or None
 
     # Anthropic handler appends '/v1/messages'. If base already ends with '/v1',
@@ -753,6 +753,7 @@ def _scrub_secrets(text: str) -> str:
 
 _PROVIDER_KEY_MAP: dict[str, str] = {
     "openai": "openai",
+    "nvidia_nim": "nvidia_nim",
     "openai_compatible": "openai_compatible",
     "azure_foundry": "azure_foundry",
     "anthropic": "anthropic",
@@ -803,6 +804,7 @@ def resolve_api_key(stored: dict, provider: str) -> str:
             "openai": settings.openai_api_key,
             "gemini": settings.gemini_api_key,
             "xai": settings.xai_api_key,
+            "nvidia_nim": settings.nvidia_api_key,
         }.get(provider, "")
         api_key = api_keys.get(config_provider) or provider_env or env_default
     return api_key
@@ -905,7 +907,7 @@ def get_llm_config() -> LLMConfig:
             logging.warning("Failed to persist gpt-5 migration: %s", e)
 
     api_key = resolve_api_key(stored, provider)
-    api_base = stored.get("api_base") or settings.llm_api_base or None
+    api_base = stored.get("api_base") or settings.llm_api_base or ("https://integrate.api.nvidia.com/v1" if provider == "nvidia_nim" else None)
     endpoint_confirmed = saved_endpoint_accepts_key(stored, provider, api_base, api_key)
     if not endpoint_confirmed:
         logging.warning(
@@ -951,6 +953,7 @@ def get_model_name(config: LLMConfig) -> str:
         "groq": "groq/",
         "xai": "xai/",
         "ollama": "ollama_chat/",  # ollama_chat/ routes to /api/chat (supports messages array)
+        "nvidia_nim": "openai/",
     }
 
     prefix = provider_prefixes.get(config.provider, "")
