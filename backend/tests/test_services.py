@@ -83,14 +83,14 @@ async def test_ai_service_invalid_json(monkeypatch):
     class FakeResponse:
         text = "not-json-response"
 
-    class FakeModel:
-        async def generate_content_async(self, _prompt, **kwargs):
+    class FakeModels:
+        async def generate_content(self, **kwargs):
+            assert kwargs["model"] == AIService.MODEL_NAME
+            assert kwargs["config"]["response_mime_type"] == "application/json"
             return FakeResponse()
 
-    monkeypatch.setattr(
-        "services.ai_service.genai",
-        SimpleNamespace(configure=lambda **kwargs: None, GenerativeModel=lambda *_args, **_kwargs: FakeModel()),
-    )
+    fake_client = SimpleNamespace(aio=SimpleNamespace(models=FakeModels()))
+    monkeypatch.setattr("services.ai_service.genai", SimpleNamespace(Client=lambda **kwargs: fake_client))
 
     ai = AIService()
     result = await ai.analyze({"a": 1}, {"cgpa": 8})
@@ -100,36 +100,35 @@ async def test_ai_service_invalid_json(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_ai_service_fills_missing_defaults(monkeypatch):
+async def test_ai_service_accepts_valid_structured_report(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
 
-    class FakeResponse:
-        # Minimal valid JSON that Pydantic will accept (will fill defaults for missing fields)
-        text = json.dumps({
-            "recommended_role": {"title": "Backend Engineer", "definition": "test", "scope": "test", "confidence": 80},
-            "alternative_roles": [],
-            "indian_salary": {"fresher": "₹4-8 LPA", "mid": "₹10-18 LPA", "senior": "₹20-35 LPA"},
-            "match_pct": 75,
-            "profile_score": {"overall": 70, "activity": 70, "diversity": 70, "open_source": 70, "consistency": 70},
-            "strengths": ["Strong skills"],
-            "gaps": ["Some gaps"],
-            "action_items": ["Improve"],
-            "roadmap": [{"phase": "1", "weeks": "1-2", "focus": "test", "tasks": [], "milestone": "test"}],
-            "top_companies": ["Company"],
-            "verdict": "Good candidate"
-        })
+    valid_report = {
+        "recommended_role": {"title": "Backend Engineer", "definition": "test", "scope": "test", "confidence": 80},
+        "alternative_roles": [],
+        "indian_salary": {"fresher": "₹4-8 LPA", "mid": "₹10-18 LPA", "senior": "₹20-35 LPA"},
+        "match_pct": 75,
+        "profile_score": {"overall": 70, "activity": 70, "diversity": 70, "open_source": 70, "consistency": 70},
+        "strengths": ["Strong skills"],
+        "gaps": ["Some gaps"],
+        "action_items": ["Improve"],
+        "roadmap": [{"phase": "1", "weeks": "1-2", "focus": "test", "tasks": [], "milestone": "test"}],
+        "top_companies": ["Company"],
+        "verdict": "Good candidate"
+    }
 
-    class FakeModel:
-        async def generate_content_async(self, _prompt, **kwargs):
+    class FakeResponse:
+        text = json.dumps(valid_report, ensure_ascii=False)
+
+    class FakeModels:
+        async def generate_content(self, **kwargs):
             return FakeResponse()
 
-    monkeypatch.setattr(
-        "services.ai_service.genai",
-        SimpleNamespace(configure=lambda **kwargs: None, GenerativeModel=lambda *_args, **_kwargs: FakeModel()),
-    )
+    fake_client = SimpleNamespace(aio=SimpleNamespace(models=FakeModels()))
+    monkeypatch.setattr("services.ai_service.genai", SimpleNamespace(Client=lambda **kwargs: fake_client))
 
     ai = AIService()
     result = await ai.analyze({"a": 1}, {"cgpa": 8})
     assert result["recommended_role"]["title"] == "Backend Engineer"
-    assert "verdict" in result
+    assert result["verdict"] == "Good candidate"
     assert "profile_score" in result
