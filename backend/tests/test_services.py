@@ -84,7 +84,7 @@ async def test_ai_service_invalid_json(monkeypatch):
         text = "not-json-response"
 
     class FakeModel:
-        async def generate_content(self, _prompt, **kwargs):
+        async def generate_content_async(self, _prompt, **kwargs):
             return FakeResponse()
 
     monkeypatch.setattr(
@@ -94,9 +94,9 @@ async def test_ai_service_invalid_json(monkeypatch):
 
     ai = AIService()
     result = await ai.analyze({"a": 1}, {"cgpa": 8})
-    # Pydantic validation fails on invalid JSON, triggers fallback
-    assert result["recommended_role"]["title"] == "Generalist Engineer"
-    assert "fallback_error" in result
+    assert "error" in result
+    assert "required report schema" in result["error"]
+    assert "recommended_role" not in result
 
 
 @pytest.mark.asyncio
@@ -120,7 +120,7 @@ async def test_ai_service_fills_missing_defaults(monkeypatch):
         })
 
     class FakeModel:
-        async def generate_content(self, _prompt, **kwargs):
+        async def generate_content_async(self, _prompt, **kwargs):
             return FakeResponse()
 
     monkeypatch.setattr(
