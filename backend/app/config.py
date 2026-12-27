@@ -325,7 +325,6 @@ class Settings(BaseSettings):
     openai_api_key: str = ""
     gemini_api_key: str = ""
     nvidia_api_key: str = ""
-    gemini_api_key: str = ""
     xai_api_key: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
