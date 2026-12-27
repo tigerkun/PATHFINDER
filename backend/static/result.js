@@ -145,7 +145,10 @@ async function loadReport() {
     const apiUrl = `/api/v1/predict/${encodeURIComponent(username)}?${params.toString()}`;
 
     try {
-        const res = await fetch(apiUrl, { credentials: 'same-origin' });
+        const res = await fetch(apiUrl, {
+            credentials: 'same-origin',
+            headers: { 'X-Pathfinder-Request': '1' }
+        });
         const json = await res.json().catch(() => ({}));
 
         if (!res.ok || json.status === 'error' || json.error) {
