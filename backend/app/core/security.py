@@ -78,6 +78,9 @@ def _require_jwt(request: Request):
 
 
 def _extract_bearer_token(request: Request) -> str:
+    cookie_token = request.cookies.get("pathfinder_session", "").strip()
+    if cookie_token:
+        return cookie_token
     auth_header = request.headers.get("authorization", "").strip()
     if not auth_header.lower().startswith("bearer "):
         return ""
