@@ -63,8 +63,17 @@ def test_jwt_auth_mode_accepts_github_session_cookie(monkeypatch):
     response = client.get(
         "/api/v1/profile/octocat",
         cookies={"pathfinder_session": token},
+        headers={"X-Pathfinder-Request": "1"},
     )
     assert response.status_code != 401
+
+
+def test_github_session_cookie_requires_same_origin_marker(monkeypatch):
+    monkeypatch.setattr(security_module, "AUTH_MODE", "jwt")
+    token = _make_jwt_token("jwt-secret-for-tests")
+    if token:
+        response = client.get("/api/v1/profile/octocat", cookies={"pathfinder_session": token})
+        assert response.status_code == 401
 
 
 def test_invalid_github_session_cookie_is_rejected(monkeypatch):
