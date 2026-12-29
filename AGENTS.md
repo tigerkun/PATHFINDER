@@ -64,11 +64,11 @@ Use the narrowest relevant check for the files changed. Report exact commands an
 
 At the start of each task, select relevant available skills and briefly announce each when first loaded. Distinguish skills loaded for guidance from skills actually used. Load others when the work calls for them.
 
-- Development uses pathfinder-project, investigate-first, lean-build, surgical-patch and safe-refactor as appropriate. Use frontend-skill for visual interface work.
+- Development uses investigate-first, lean-build, surgical-patch and safe-refactor as appropriate. Use modern-web-guidance and a11y-debugging for web UI and accessibility work.
+- Baseline browser policy: use Baseline Widely Available web platform features natively without polyfills; gate Newly Available / Limited Availability features (Sanitizer API `setHTML`, HTML `popover`, `@starting-style`) with runtime feature detection and lightweight fallbacks.
 - Planning uses superpowers:brainstorming, superpowers:writing-plans and superpowers:executing-plans for substantial planned work.
 - Testing uses superpowers:test-driven-development, superpowers:systematic-debugging, superpowers:verification-before-completion and verify-and-stop as applicable.
-- Review uses superpowers:receiving-code-review and superpowers:requesting-code-review when reviewing feedback or requesting review. caveman-evidence-review applies to Caveman Cloud evidence.
-- Use Git, document, visual, automation and skill-management skills for their respective tasks when available. Avoid changing unrelated files or invoking external services solely to use a skill.
+- Review uses code-review (CodeRabbit CLI `--agent`), superpowers:receiving-code-review and superpowers:requesting-code-review when reviewing feedback or requesting review.
 - Keep updates concise with caveman when requested. Follow repository instructions and current user authorization when skill guidance conflicts.
 
 ## Architecture records

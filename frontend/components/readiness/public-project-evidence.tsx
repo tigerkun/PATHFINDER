@@ -116,26 +116,29 @@ export function PublicProjectEvidence({
                 </a>
                 {project.language && <p className="text-xs text-ink-soft">{project.language}</p>}
                 {project.description && <p className="text-sm">{project.description}</p>}
-                {project.languages && Object.keys(project.languages).length > 0 && (
-                  <p className="text-sm">
-                    Language composition:{' '}
-                    {Object.entries(project.languages)
+                {project.languages &&
+                  (() => {
+                    const total = Object.values(project.languages).reduce((a, b) => a + b, 0);
+                    if (total <= 0) return null;
+                    const formatted = Object.entries(project.languages)
                       .sort((a, b) => b[1] - a[1])
                       .map(([name, bytes]) => {
-                        const total = Object.values(project.languages ?? {}).reduce((a, b) => a + b, 0);
-                        return `${name} ${Math.round((bytes / total) * 100)}%`;
+                        const pct = Math.round((bytes / total) * 100);
+                        return pct > 0 ? `${name} ${pct}%` : `${name} <1%`;
                       })
-                      .join(', ')}
-                  </p>
-                )}
+                      .join(', ');
+                    return formatted ? (
+                      <p className="text-sm">Language composition: {formatted}</p>
+                    ) : null;
+                  })()}
                 <p className="text-xs text-ink-soft">
                   Public metadata · {project.stars ?? 0} stars · {project.size_kb ?? 0} KB
                 </p>
                 {project.structure && (
                   <p className="text-sm">
                     Repository signals · README {project.structure.readme ? 'found' : 'not found'} ·
-                    Tests {project.structure.tests ? 'found' : 'not found'} ·
-                    CI {project.structure.automation ? 'found' : 'not found'}
+                    Tests {project.structure.tests ? 'found' : 'not found'} · CI{' '}
+                    {project.structure.automation ? 'found' : 'not found'}
                   </p>
                 )}
                 <Button
@@ -161,7 +164,11 @@ export function PublicProjectEvidence({
                     onClick={() => {
                       onAdd({
                         skill: project.language!,
-                        description: `GitHub lists ${project.language} as the primary language of ${project.name}. This does not establish individual proficiency. ${project.url}`.slice(0, 500),
+                        description:
+                          `GitHub lists ${project.language} as the primary language of ${project.name}. This does not establish individual proficiency. ${project.url}`.slice(
+                            0,
+                            500
+                          ),
                       });
                       setAdded(true);
                     }}

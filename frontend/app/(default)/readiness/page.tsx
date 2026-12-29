@@ -90,12 +90,25 @@ export default function ReadinessPage() {
     const projectEvidence = projects.flatMap((project) => [
       ...(Object.keys(project.languages ?? {}).length
         ? Object.keys(project.languages ?? {})
-        : project.language ? [project.language] : []
+        : project.language
+          ? [project.language]
+          : []
       ).map((language) => ({
         skill: language,
-        description: `GitHub language metadata: ${project.name} (${project.url}); proficiency unverified.`.slice(0, 500),
+        description:
+          `GitHub language metadata: ${project.name} (${project.url}); proficiency unverified.`.slice(
+            0,
+            500
+          ),
       })),
-      ...(project.structure?.tests ? [{ skill: 'Testing', description: `Test-named files found in ${project.url}; execution unverified.` }] : []),
+      ...(project.structure?.tests
+        ? [
+            {
+              skill: 'Testing',
+              description: `Test-named files found in ${project.url}; execution unverified.`,
+            },
+          ]
+        : []),
     ]);
     if (
       !role.trim() ||
@@ -110,7 +123,11 @@ export default function ReadinessPage() {
     setLoading(true);
     try {
       setResult(
-        await reviewReadiness({ role: role.trim(), requirements: skills, evidence: [...entries, ...projectEvidence].slice(0, 30) })
+        await reviewReadiness({
+          role: role.trim(),
+          requirements: skills,
+          evidence: [...entries, ...projectEvidence].slice(0, 30),
+        })
       );
     } catch {
       setError(t('readiness.failed'));
@@ -126,7 +143,7 @@ export default function ReadinessPage() {
         <PageHeader.Title>{t('readiness.title')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('readiness.subtitle')}</PageHeader.Subtitle>
       </PageHeader>
-      <main className="mx-auto max-w-3xl space-y-6 p-6">
+      <div className="mx-auto max-w-3xl space-y-6 p-6">
         <Link href="/weekly-plan" className="text-sm font-semibold underline underline-offset-4">
           {t('weeklyPlan.title')}
         </Link>
@@ -171,15 +188,23 @@ export default function ReadinessPage() {
           <form className="grid gap-6" onSubmit={submit} onChangeCapture={() => setResult(null)}>
             <label className="grid gap-2 text-sm font-semibold">
               Start with a role template
-              <select className="border border-ink bg-white p-3 text-ink" value="" disabled={loading}
+              <select
+                className="border border-ink bg-white p-3 text-ink"
+                value=""
+                disabled={loading}
                 onChange={(event) => {
                   const selected = event.target.value;
                   if (!roleRequirements[selected]) return;
                   setRole(selected);
                   setRequirements(roleRequirements[selected].join('\n'));
-                }}>
+                }}
+              >
                 <option value="">Choose a role</option>
-                {Object.keys(roleRequirements).map((name) => <option key={name} value={name}>{name}</option>)}
+                {Object.keys(roleRequirements).map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="grid gap-2 text-sm font-semibold">
@@ -335,12 +360,19 @@ export default function ReadinessPage() {
             <p className="text-xs text-ink-soft">{t('weeklyPlan.storageNote')}</p>
             {planError && <p role="alert">{t('weeklyPlan.storageError')}</p>}
             <p className="text-xs text-ink-soft">{result.rubric_version}</p>
-            <PersonalRoadmap role={result.role} gaps={result.missing} matched={result.matched.map((item) => item.requirement)} />
-            <MarketSnapshot key={result.role} role={result.role}
-              skills={[...result.missing, ...result.matched.map((item) => item.requirement)]} />
+            <PersonalRoadmap
+              role={result.role}
+              gaps={result.missing}
+              matched={result.matched.map((item) => item.requirement)}
+            />
+            <MarketSnapshot
+              key={result.role}
+              role={result.role}
+              skills={[...result.missing, ...result.matched.map((item) => item.requirement)]}
+            />
           </section>
         )}
-      </main>
+      </div>
     </PageFrame>
   );
 }

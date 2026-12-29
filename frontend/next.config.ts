@@ -16,8 +16,34 @@ const REQUEST_TIMEOUT_MS = Number.isFinite(parsedTimeoutMs)
   ? Math.min(1_800_000, Math.max(30_000, parsedTimeoutMs))
   : 240_000;
 
+const ENABLE_LOCAL_AI_PROVIDERS = process.env.ENABLE_LOCAL_AI_PROVIDERS === 'true';
+
+const SECURITY_HEADERS = [
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), geolocation=(), microphone=()' },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+  { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+  {
+    key: 'Content-Security-Policy-Report-Only',
+    value: [
+      "default-src 'self'",
+      "base-uri 'none'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data:",
+      "style-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "connect-src 'self' https:",
+    ].join('; '),
+  },
+];
+
 const nextConfig: NextConfig = {
-  output: 'standalone',
+  output: process.env.VERCEL ? undefined : 'standalone',
   turbopack: {
     // The `motion/react` entry (`import * as fm`) makes Turbopack keep all of framer-motion
     // whenever `m` is imported, which also defeats LazyMotion's lazy features chunk (+43 KB gzip
@@ -40,21 +66,21 @@ const nextConfig: NextConfig = {
       '@dnd-kit/utilities',
     ],
   },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: SECURITY_HEADERS,
+      },
+    ];
+  },
   async rewrites() {
     // Note: Next.js serves filesystem routes (app/api/) before rewrites.
     // Do not create app/api/ routes or they will shadow the backend proxy.
-    return [
+    const rules = [
       {
         source: '/api/:path*',
         destination: `${BACKEND_ORIGIN}/api/:path*`,
-      },
-      {
-        // Sign in with ChatGPT returns the browser to http://127.0.0.1:<port>/auth/callback
-        // (a fixed path, loopback only). Serving it on the frontend port lets Docker, which
-        // publishes only 3000, finish the flow. The backend still requires a loopback peer,
-        // which is this proxy.
-        source: '/auth/callback',
-        destination: `${BACKEND_ORIGIN}/auth/callback`,
       },
       {
         source: '/docs',
@@ -69,6 +95,15 @@ const nextConfig: NextConfig = {
         destination: `${BACKEND_ORIGIN}/openapi.json`,
       },
     ];
+    if (ENABLE_LOCAL_AI_PROVIDERS) {
+      rules.splice(1, 0, {
+        // Sign in with ChatGPT returns the browser to http://127.0.0.1:<port>/auth/callback
+        // (a fixed path, loopback only). Local-only mode.
+        source: '/auth/callback',
+        destination: `${BACKEND_ORIGIN}/auth/callback`,
+      });
+    }
+    return rules;
   },
 };
 

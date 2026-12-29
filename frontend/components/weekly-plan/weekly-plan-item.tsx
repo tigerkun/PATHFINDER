@@ -25,7 +25,7 @@ export function WeeklyPlanItem({
 
   return (
     <li className="border border-ink bg-paper p-4 rounded-none">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between gap-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-col gap-1">
           <p className="font-mono text-xs uppercase tracking-wide text-primary">{labels.kind}</p>
           <h3 className="font-serif text-lg font-bold leading-tight">{action.title}</h3>

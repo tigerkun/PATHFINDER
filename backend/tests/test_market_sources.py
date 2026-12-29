@@ -17,7 +17,7 @@ async def test_adzuna_normalizes_results_and_limits_description():
         return httpx.Response(200, json={"results": [
             {"id": "42", "title": "Developer", "redirect_url": "https://example.com/job/42",
              "company": {"display_name": "Acme"}, "location": {"display_name": "Pune"},
-             "description": "x" * 500, "created": "2026-12-01"},
+             "description": "x" * 900, "created": "2026-12-01"},
             {"id": "43", "title": "Invalid", "redirect_url": "http://example.com/43"},
         ]})
 
@@ -27,7 +27,7 @@ async def test_adzuna_normalizes_results_and_limits_description():
     assert jobs[0].company_name == "Acme"
     assert jobs[0].source_posted_at == "2026-12-01"
     assert jobs[0].source_updated_at is None
-    assert len(jobs[0].description_excerpt) == 150
+    assert len(jobs[0].description_excerpt) == 700
 
 
 @pytest.mark.asyncio

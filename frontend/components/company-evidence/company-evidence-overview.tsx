@@ -94,11 +94,11 @@ export function CompanyEvidenceOverview({
       )}
 
       {/* Limitations (no fabricated ratings or salary) */}
-      {limitations?.length && (
+      {Boolean(limitations?.length) && (
         <div className="space-y-2">
           <h2 className="font-mono text-lg font-bold">{strings.limitationsHeading}</h2>
           <ul className="list-disc pl-6 space-y-1 text-sm text-ink-soft">
-            {limitations.map((limitation) => (
+            {limitations!.map((limitation) => (
               <li key={limitation}>{limitation}</li>
             ))}
           </ul>

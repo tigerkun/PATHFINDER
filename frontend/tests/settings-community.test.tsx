@@ -9,31 +9,19 @@ vi.mock('@/lib/i18n', () => {
 });
 
 describe('settings community strip', () => {
-  it('asks for support at the top with Sponsor and Discord links', () => {
-    render(<SettingsSupportStrip />);
-
-    expect(screen.getByText('community.settingsPrompt')).toBeInTheDocument();
-    const sponsor = screen.getByRole('link', { name: 'community.sponsorProject' });
-    const discord = screen.getByRole('link', { name: 'community.joinTheDiscord' });
-    expect(sponsor).toHaveAttribute('href', 'https://github.com/sponsors/srbhr');
-    expect(discord).toHaveAttribute('href', 'https://dsc.gg/resume-matcher');
-    expect(screen.getAllByRole('link')).toHaveLength(2);
+  it('renders nothing so upstream sponsor/discord links are removed', () => {
+    const { container } = render(<SettingsSupportStrip />);
+    expect(container.firstChild).toBeNull();
   });
 });
 
 describe('settings About section', () => {
-  it('shows the app version and all five community links', () => {
+  it('shows Pathfinder branding and version without upstream Resume Matcher links', () => {
     render(<SettingsAbout />);
 
     expect(screen.getByRole('heading', { level: 2, name: 'community.aboutTitle' })).toBeVisible();
+    expect(screen.getByText('Pathfinder')).toBeInTheDocument();
     expect(screen.getByText(`v${APP_VERSION}`)).toBeInTheDocument();
-    const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual([
-      'https://github.com/srbhr',
-      'https://github.com/srbhr/Resume-Matcher',
-      'https://github.com/sponsors/srbhr',
-      'https://dsc.gg/resume-matcher',
-      'https://github.com/srbhr/Resume-Matcher/graphs/contributors',
-    ]);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 });

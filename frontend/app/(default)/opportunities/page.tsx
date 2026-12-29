@@ -160,7 +160,7 @@ export default function OpportunitiesPage() {
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-12 md:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 md:px-8">
         <div className="max-w-3xl">
           <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
             {t('opportunities.publicBoards')}
@@ -419,7 +419,7 @@ export default function OpportunitiesPage() {
             )}
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

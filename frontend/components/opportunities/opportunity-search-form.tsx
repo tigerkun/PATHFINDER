@@ -134,16 +134,19 @@ export function OpportunitySearchForm({
           </Label>
           <Input
             id="opportunity-keywords"
+            name="keywords"
             value={values.query}
             onChange={(event) => onChangeKeywords(event.target.value)}
             placeholder={labels.keywords.placeholder}
             maxLength={200}
-            aria-describedby="opportunity-keywords-hint"
+            aria-describedby={fieldErrors.keywords ? 'opportunity-keywords-error' : undefined}
             aria-invalid={Boolean(fieldErrors.keywords)}
             disabled={disabled}
           />
           {fieldErrors.keywords && (
-            <p className="mt-1 text-xs text-destructive">{fieldErrors.keywords}</p>
+            <p id="opportunity-keywords-error" className="mt-1 text-xs text-destructive">
+              {fieldErrors.keywords}
+            </p>
           )}
         </div>
         <div>
@@ -152,11 +155,12 @@ export function OpportunitySearchForm({
           </Label>
           <Input
             id="opportunity-location"
+            name="location"
             value={values.location}
             onChange={(event) => onChangeLocation(event.target.value)}
             placeholder={labels.location.placeholder}
             maxLength={120}
-            aria-describedby="opportunity-location-hint"
+            aria-describedby={fieldErrors.location ? 'opportunity-location-error' : undefined}
             aria-invalid={Boolean(fieldErrors.location)}
             disabled={disabled}
           />

@@ -1,6 +1,8 @@
 """Read a bounded page of public GitHub repositories for user review."""
 
 import asyncio
+import os
+import time
 from urllib.parse import quote
 
 import httpx
@@ -8,14 +10,35 @@ from fastapi import HTTPException
 
 from app.schemas.project_evidence import PublicProject, PublicProjectsResponse
 
+# Reuse successful public metadata within a process. Never cache failed lookups.
+_public_cache: dict[str, tuple[float, PublicProjectsResponse]] = {}
+_CACHE_SECONDS = 300
+_CACHE_SIZE = 128
+
+
+def _github_headers() -> dict[str, str]:
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
 
 async def fetch_public_projects(username: str, transport: httpx.AsyncBaseTransport | None = None) -> PublicProjectsResponse:
+    cache_key = username.casefold()
+    if transport is None:
+        now = time.monotonic()
+        cached = _public_cache.get(cache_key)
+        if cached and now - cached[0] < _CACHE_SECONDS:
+            return cached[1].model_copy(deep=True)
+        if cached:
+            _public_cache.pop(cache_key, None)
     try:
         async with httpx.AsyncClient(timeout=12, transport=transport) as client:
             response = await client.get(
                 f"https://api.github.com/users/{quote(username, safe='')}/repos",
                 params={"type": "owner", "sort": "pushed", "direction": "desc", "per_page": 30},
-                headers={"Accept": "application/vnd.github+json"},
+                headers=_github_headers(),
             )
     except httpx.RequestError as exc:
         raise HTTPException(503, "GitHub is unavailable. Try again later.") from exc
@@ -87,4 +110,9 @@ async def fetch_public_projects(username: str, transport: httpx.AsyncBaseTranspo
                 pass
         await asyncio.gather(*(languages(project) for project in projects[:5]),
                              *(structure(project) for project in projects[:3]))
-    return PublicProjectsResponse(username=username, projects=projects)
+    result = PublicProjectsResponse(username=username, projects=projects)
+    if transport is None:
+        if len(_public_cache) >= _CACHE_SIZE:
+            _public_cache.pop(next(iter(_public_cache)))
+        _public_cache[cache_key] = (time.monotonic(), result.model_copy(deep=True))
+    return result

@@ -1,5 +1,5 @@
 {
-  "name": "resume-matcher-ui",
+  "name": "pathfinder-web",
   "version": "1.4.0",
   "private": true,
   "engines": {
@@ -31,10 +31,13 @@
     "@fontsource/noto-sans-mono": "5.3.0",
     "@fontsource/noto-serif": "5.3.0",
     "@phosphor-icons/react": "2.1.10",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@tiptap/extension-link": "^3.31.4",
     "@tiptap/extension-underline": "^3.31.4",
     "@tiptap/react": "^3.31.4",
     "@tiptap/starter-kit": "^3.31.4",
+    "@upstash/redis": "^1.41.1",
     "clsx": "^2.1.1",
     "framer-motion": "13.4.4",
     "isomorphic-dompurify": "^4.5.0",
@@ -43,6 +46,7 @@
     "next": "16.5.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {

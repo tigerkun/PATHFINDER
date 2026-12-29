@@ -76,7 +76,7 @@ export default function WeeklyPlanPage() {
         <PageHeader.Title>{t('weeklyPlan.title')}</PageHeader.Title>
         <PageHeader.Subtitle>{t('weeklyPlan.subtitle')}</PageHeader.Subtitle>
       </PageHeader>
-      <main className="mx-auto max-w-3xl space-y-6 p-6">
+      <div className="mx-auto max-w-3xl space-y-6 p-6">
         <p className="text-sm text-ink-soft">{t('weeklyPlan.storageNote')}</p>
         {loaded && stale && (
           <p role="status" className="text-sm text-ink-soft">
@@ -126,7 +126,7 @@ export default function WeeklyPlanPage() {
         <Link href="/readiness" className="text-sm font-semibold underline underline-offset-4">
           {t('weeklyPlan.reviewLink')}
         </Link>
-      </main>
+      </div>
     </PageFrame>
   );
 }

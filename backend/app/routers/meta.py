@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Request
 
-from app.config import API_VERSION, DEFAULTS, STATUSES, TARGETS, TIERS
+from app.config import DEFAULTS, STATUSES, TARGETS, TIERS
+from app.core.security import require_api_key
 from app.core.state import runtime_metrics
-from services.api_models import ExamplesResponse, FormSchemaResponse, HealthResponse, MetricsResponse, OptionsResponse
+from services.api_models import ExamplesResponse, FormSchemaResponse, MetricsResponse, OptionsResponse
 
 router = APIRouter(prefix="/api/v1", tags=["meta"])
 
@@ -89,17 +90,11 @@ async def examples():
     }
 
 
-@router.get("/health", summary="Service health", response_model=HealthResponse)
-async def health(request: Request):
-    return {
-        "status": "ok",
-        "request_id": getattr(request.state, "request_id", None),
-        "api_version": API_VERSION,
-    }
-
-
 @router.get("/metrics", summary="Basic runtime metrics", response_model=MetricsResponse)
-async def metrics():
+async def metrics(request: Request):
+    unauthorized = require_api_key(request)
+    if unauthorized is not None:
+        return unauthorized
     requests_total = runtime_metrics["requests_total"]
     average_latency_ms = (
         runtime_metrics["latency_ms_total"] / requests_total if requests_total else 0.0

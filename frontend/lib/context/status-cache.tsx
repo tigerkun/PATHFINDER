@@ -8,7 +8,7 @@ const LLM_HEALTH_CHECK_INTERVAL = 30 * 60 * 1000; // 30 minutes
 const STATUS_STALE_THRESHOLD = 5 * 60 * 1000; // 5 minutes for DB stats
 // The coding agent can switch agent mode on or off through the config API while
 // a page is open. This check reads the saved provider only (no model call).
-const PROVIDER_CHECK_INTERVAL = 10 * 1000;
+const PROVIDER_CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes (avoid 10s serverless polling)
 
 interface CachedStatus {
   status: SystemStatus | null;
