@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
@@ -111,8 +112,13 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
+_vercel_hosts = [
+    h.strip()
+    for var in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
+    if (h := os.getenv(var, "").strip())
+]
 _merged_allowed_hosts = list(
-    dict.fromkeys([*settings.effective_allowed_hosts, *ALLOWED_HOSTS])
+    dict.fromkeys([*settings.effective_allowed_hosts, *ALLOWED_HOSTS, *_vercel_hosts])
 )
 app.add_middleware(HostGuardMiddleware, allowed_hosts=_merged_allowed_hosts)
 if ENABLE_HTTPS_REDIRECT:
