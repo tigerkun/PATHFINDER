@@ -6,7 +6,7 @@ from app.schemas.company_research import CompanyEvidenceGroups, CompanyResearchR
 
 _CUES = (
     ("pay", re.compile(r"\b(salar(?:y|ies)|compensation|pay ranges?|pay bands?|wages?)\b", re.I)),
-    ("workplace", re.compile(r"\b(workplace|work.life balance|employee reviews?|work culture|work culture|interview experience|work stress)\b", re.I)),
+    ("workplace", re.compile(r"\b(workplace|work.life balance|employee reviews?|work culture|interview experience|work stress)\b", re.I)),
     ("openings", re.compile(r"\b(careers?|jobs?|hiring|open roles?|openings?|vacancies|internships?)\b", re.I)),
 )
 

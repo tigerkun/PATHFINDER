@@ -42,7 +42,9 @@ function validJob(value: unknown): value is OpportunityListing {
     typeof job.opportunity_id !== 'string' ||
     job.opportunity_id.length > 200 ||
     typeof job.board_token !== 'string' ||
-    !/^[A-Za-z0-9_-]{1,80}$/.test(job.board_token) ||
+    job.board_token.trim().length < 1 ||
+    job.board_token.length > 80 ||
+    !/^[A-Za-z0-9_.: -]{1,80}$/.test(job.board_token) ||
     typeof job.title !== 'string' ||
     job.title.length > 300 ||
     typeof job.source_url !== 'string' ||
@@ -65,7 +67,9 @@ function validJob(value: unknown): value is OpportunityListing {
     return false;
   try {
     const url = new URL(job.source_url);
-    return url.protocol === 'https:' && !url.username && !url.password;
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password
+    );
   } catch {
     return false;
   }

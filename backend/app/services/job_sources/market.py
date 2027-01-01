@@ -82,7 +82,7 @@ async def search_adzuna(
             title=title, source_url=url, company_name=_text(company.get("display_name"), 300) or None,
             location=_text(place.get("display_name"), 300) or None,
             source_posted_at=_text(row.get("created"), 64) or None,
-            description_excerpt=_text(row.get("description"), 150),
+            description_excerpt=_text(row.get("description"), 700),
         ))
     return jobs
 

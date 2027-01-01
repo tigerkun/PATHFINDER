@@ -100,7 +100,7 @@ export default function CompaniesPage() {
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 py-12 md:px-8">
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 md:px-8">
         <div className="max-w-3xl">
           <p className="font-mono text-xs font-bold uppercase tracking-widest text-primary">
             {t('companyResearch.eyebrow')}
@@ -216,7 +216,7 @@ export default function CompaniesPage() {
             />
           </section>
         )}
-      </main>
+      </div>
     </div>
   );
 }

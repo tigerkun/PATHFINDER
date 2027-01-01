@@ -25,7 +25,7 @@ interface RoadmapTrackProps {
 
 function EstimateChip({ minutes }: { minutes: number }) {
   return (
-    <span className="inline-flex items-center rounded-none border border-panel bg-panel px-2 py-1 text-[xs] text-steel font-mono">
+    <span className="inline-flex items-center rounded-none border border-panel bg-panel px-2 py-1 text-xs text-steel font-mono">
       ≈ {minutes} min (rough estimate)
     </span>
   );
@@ -35,7 +35,7 @@ function NodePrerequisites({ track, node }: { track: RoadmapTrack; node: Roadmap
   if (!node.prerequisites?.length) return null;
   const titles = node.prerequisites.map((id) => nodeTitleById(track, id)).filter(Boolean);
   if (!titles.length) return null;
-  return <p className="mb-1 text-[xs] font-mono text-ink-soft">Builds on: {titles.join(', ')}.</p>;
+  return <p className="mb-1 text-xs font-mono text-ink-soft">Builds on: {titles.join(', ')}.</p>;
 }
 
 function RoadmapNode({
@@ -104,7 +104,9 @@ export function RoadmapTrack({
   const { t } = useTranslations();
   const completed = new Set(progress.completedNodeIds);
   const nextNode = nextAvailableNode(track, progress);
-  const progressPercent = Math.round((completed.size / track.nodes.length) * 100);
+  const progressPercent = track.nodes.length
+    ? Math.round((completed.size / track.nodes.length) * 100)
+    : 0;
   const translationKey = trackTranslationSegment(track.id);
 
   return (

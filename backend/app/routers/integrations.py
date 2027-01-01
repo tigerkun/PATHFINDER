@@ -44,7 +44,11 @@ async def integration_status(request: Request) -> IntegrationStatusResponse:
                     if supabase_ready and DATA_BACKEND == "supabase"
                     else "Credentials exist, but this backend is not selected."
                     if supabase_ready
-                    else "Supabase is not configured. Current app data still uses local SQLite."
+                    else (
+                        "Supabase is not configured. Current app data uses PostgreSQL via DATABASE_URL."
+                        if settings.database_url
+                        else "Supabase is not configured. Current app data uses local SQLite."
+                    )
                 ),
                 required_env=(
                     []

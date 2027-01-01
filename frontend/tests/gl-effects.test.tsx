@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 const EFFECTS = [
-  { name: 'PixelBeams', Effect: PixelBeams, source: PIXEL_BEAMS_FRAGMENT, fps: 24 },
+  { name: 'PixelBeams', Effect: PixelBeams, source: PIXEL_BEAMS_FRAGMENT, fps: 16 },
   { name: 'RetroBitrate', Effect: RetroBitrate, source: RETRO_BITRATE_FRAGMENT, fps: 30 },
 ];
 
@@ -230,14 +230,14 @@ describe('image rendering', () => {
 });
 
 describe('device pixel ratio', () => {
-  it('draws Retro Bitrate at 1x on a 2x screen (its blocks are 41px, so more pixels buy nothing) and Pixel Beams at 2x', () => {
+  it('draws Retro Bitrate and Pixel Beams at 1x on a 2x screen to cap fill rate', () => {
     vi.stubGlobal('devicePixelRatio', 2);
     const { container } = render(on(<RetroBitrate />));
     expect(container.querySelector('canvas')!.width).toBe(120);
     expect(fake.lastUniform('u_dpr')).toEqual([1]);
     render(on(<PixelBeams />));
-    expect(fake.requested[1].width).toBe(240);
-    expect(fake.lastUniform('u_dpr')).toEqual([2]);
+    expect(fake.requested[1].width).toBe(120);
+    expect(fake.lastUniform('u_dpr')).toEqual([1]);
   });
 });
 

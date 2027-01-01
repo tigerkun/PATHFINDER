@@ -1,9 +1,11 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.httpsredirect import HTTPSRedirectMiddleware
-from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+
+from app.host_guard import HostGuardMiddleware
 
 from app.config import settings
 from app.config import (
@@ -44,9 +46,9 @@ from app.config import (
 from app.core.middleware import observability_middleware
 from app.routers.readiness import router as readiness_router
 from app.routers.project_evidence import router as project_evidence_router
+from app.routers.auth import router as auth_router
 from app.routers import (
     analytics,
-    auth_router,
     meta,
     ops,
     prediction,
@@ -93,35 +95,62 @@ if QUEUE_BACKEND not in {"inprocess"}:
     raise RuntimeError("QUEUE_BACKEND currently supports: inprocess")
 
 app = FastAPI(
-    title="Career Intelligence Engine",
-    description="Backend APIs for GitHub-driven career intelligence and AI-powered resume tailoring.",
+    title="Pathfinder API",
+    description="Backend APIs for evidence-based career readiness, job discovery, and truthful resume tailoring.",
     version=API_VERSION,
 )
 
+# Merge explicit CORS_ORIGINS env var with settings.effective_cors_origins
+_merged_cors_origins = list(
+    dict.fromkeys([*settings.effective_cors_origins, *CORS_ORIGINS])
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
+    allow_origins=_merged_cors_origins,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS", "PUT", "PATCH"],
     allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+_vercel_hosts = [
+    h.strip()
+    for var in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
+    if (h := os.getenv(var, "").strip())
+]
+_merged_allowed_hosts = list(
+    dict.fromkeys([*settings.effective_allowed_hosts, *ALLOWED_HOSTS, *_vercel_hosts])
+)
+app.add_middleware(HostGuardMiddleware, allowed_hosts=_merged_allowed_hosts)
 if ENABLE_HTTPS_REDIRECT:
     app.add_middleware(HTTPSRedirectMiddleware)
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+if settings.enable_legacy_jinja_ui:
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.state.templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 app.middleware("http")(observability_middleware)
 
- # Pathfinder core routers
-app.include_router(auth_router)
-app.include_router(web.router)
+
+@app.get("/health", tags=["Health"], summary="Root liveness check")
+async def root_health():
+    return {"status": "healthy"}
+
+
+if not settings.enable_legacy_jinja_ui:
+    @app.get("/", tags=["Health"], summary="API service metadata")
+    async def root_info():
+        return {"service": "pathfinder-api", "status": "ok", "version": API_VERSION}
+
+
+# Pathfinder core routers
+if settings.enable_legacy_jinja_ui:
+    app.include_router(web.router)
 app.include_router(prediction.router)
 app.include_router(meta.router)
 app.include_router(analytics.router)
 app.include_router(ops.router)
 
-# Resume-Matcher routers (integrated as /api/v1/resume/*)
+# Integrated /api/v1 routers
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(resumes_router, prefix="/api/v1")
 app.include_router(jobs_router, prefix="/api/v1")
 app.include_router(opportunities_router, prefix="/api/v1")
@@ -135,6 +164,7 @@ app.include_router(enrichment_router, prefix="/api/v1")
 app.include_router(applications_router, prefix="/api/v1")
 app.include_router(resume_wizard_router, prefix="/api/v1")
 app.include_router(ats_router, prefix="/api/v1")
-app.include_router(chatgpt_router, prefix="/api/v1")
-app.include_router(chatgpt_callback_router, prefix="/api/v1")
+if settings.enable_local_ai_providers:
+    app.include_router(chatgpt_router, prefix="/api/v1")
+    app.include_router(chatgpt_callback_router)
 app.include_router(writing_router, prefix="/api/v1")

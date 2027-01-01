@@ -566,9 +566,9 @@ SUPPORTED_PROVIDERS = [
     "deepseek",
     "groq",
     "xai",
+    "nvidia",
     "openai_compatible",
     "ollama",
-    "nvidia_nim",
 ]
 
 
@@ -670,6 +670,12 @@ async def update_api_keys(request: ApiKeysUpdateRequest) -> ApiKeysUpdateRespons
         else:
             stored_keys.pop("xai", None)
         updated.append("xai")
+    if request.nvidia is not None:
+        if request.nvidia:
+            stored_keys["nvidia"] = request.nvidia
+        else:
+            stored_keys.pop("nvidia", None)
+        updated.append("nvidia")
 
     if request.openai_compatible is not None:
         if request.openai_compatible:
@@ -684,13 +690,6 @@ async def update_api_keys(request: ApiKeysUpdateRequest) -> ApiKeysUpdateRespons
         elif "ollama" in stored_keys:
             del stored_keys["ollama"]
         updated.append("ollama")
-
-    if request.nvidia_nim is not None:
-        if request.nvidia_nim:
-            stored_keys["nvidia_nim"] = request.nvidia_nim
-        else:
-            stored_keys.pop("nvidia_nim", None)
-        updated.append("nvidia_nim")
 
     save_api_keys_to_config(stored_keys)
     invalidate_config_cache()
@@ -769,6 +768,11 @@ async def reset_database_endpoint(request: ResetDatabaseRequest) -> dict:
         This is a local-only endpoint for single-user deployments.
         In production/multi-user scenarios, add proper authentication.
     """
+    if not settings.enable_dangerous_admin_reset:
+        raise HTTPException(
+            status_code=403,
+            detail="Database reset is disabled in this environment.",
+        )
     if request.confirm != "RESET_ALL_DATA":
         raise HTTPException(
             status_code=400,

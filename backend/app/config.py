@@ -251,6 +251,7 @@ _LEGACY_PROVIDER_KEY_MAP: dict[str, str] = {
     "deepseek": "deepseek",
     "groq": "groq",
     "xai": "xai",
+    "nvidia": "nvidia",
     "ollama": "ollama",
 }
 
@@ -281,6 +282,7 @@ def _get_llm_api_key_with_fallback() -> str:
         "deepseek": "deepseek",
         "groq": "groq",
         "xai": "xai",
+        "nvidia": "nvidia",
         "ollama": "ollama",
     }
 
@@ -302,7 +304,6 @@ class Settings(BaseSettings):
     # LLM Configuration
     llm_provider: Literal[
         "openai",
-        "nvidia_nim",
         "openai_compatible",
         "azure_foundry",
         "anthropic",
@@ -311,6 +312,7 @@ class Settings(BaseSettings):
         "deepseek",
         "groq",
         "xai",
+        "nvidia",
         "ollama",
         "claude_cli",
         "chatgpt",
@@ -324,8 +326,8 @@ class Settings(BaseSettings):
     firecrawl_api_key: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
-    nvidia_api_key: str = ""
     xai_api_key: str = ""
+    nvidia_api_key: str = ""
     adzuna_app_id: str = ""
     adzuna_app_key: str = ""
     adzuna_country: str = "in"
@@ -438,6 +440,11 @@ class Settings(BaseSettings):
     # container itself, so a local model server on the host is not reachable there.
     in_container: bool = False
 
+    # Safety gates for hosted/serverless deployments.
+    enable_dangerous_admin_reset: bool = False
+    enable_local_ai_providers: bool = False
+    enable_legacy_jinja_ui: bool = False
+
     # Extra hostnames (comma-separated) the API answers for, besides loopback and
     # the FRONTEND_BASE_URL host; "*" allows any. Set it to reach the app by a LAN
     # address or another name, e.g. ALLOWED_HOSTS=192.168.1.20.
@@ -459,6 +466,7 @@ class Settings(BaseSettings):
     # Optional PostgreSQL backend. Unset: SQLite in data_dir.
     database_url: str | None = None
     database_schema: str | None = None
+    supabase_jwt_secret: str = ""
 
     @field_validator("database_url", mode="before")
     @classmethod

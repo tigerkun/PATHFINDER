@@ -34,7 +34,7 @@ function EvidenceItem({
   return (
     <Card className="h-full border border-ink bg-paper p-4">
       <p className="font-mono text-xs uppercase tracking-wide text-primary">{item.source_domain}</p>
-      <h4 className="mt-2 font-semibold leading-snug">{item.title}</h4>
+      <h3 className="mt-2 font-semibold leading-snug">{item.title}</h3>
       {item.snippet && <p className="mt-3 text-sm leading-relaxed text-ink-soft">{item.snippet}</p>}
       <p className="mt-3 text-xs text-ink-soft">
         {publicationLabel(item.published_at, locale, labels)}
@@ -98,8 +98,8 @@ export function CompanyEvidence({
             </Heading>
             {items.length ? (
               <ul className="mt-4 grid gap-4 md:grid-cols-2">
-                {items.map((item) => (
-                  <li key={item.url}>
+                {items.map((item, idx) => (
+                  <li key={`${item.url}-${idx}`}>
                     <EvidenceItem
                       item={item}
                       openSource={groupLabels.openSource}

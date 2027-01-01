@@ -44,7 +44,9 @@ class JobApplicationService:
         return job
 
     def enqueue_prediction_job(self, job: JobRecord, run_prediction: RunPredictionFn) -> None:
-        self._tasks[job.job_id] = asyncio.create_task(self._run_prediction_job(job.job_id, run_prediction))
+        task = asyncio.create_task(self._run_prediction_job(job.job_id, run_prediction))
+        self._tasks[job.job_id] = task
+        task.add_done_callback(lambda _t, jid=job.job_id: self._tasks.pop(jid, None))
 
     async def _run_prediction_job(self, job_id: str, run_prediction: RunPredictionFn):
         job = self.get_job(job_id)

@@ -5,6 +5,7 @@ import { LocalizedErrorBoundary } from '@/components/common/error-boundary';
 import { MotionProvider } from '@/components/common/motion-provider';
 import { EffectsProvider } from '@/lib/context/effects-context';
 import { BlockDissolveProvider } from '@/components/effects/block-dissolve-provider';
+import { AuthButton } from '@/components/auth/auth-button';
 
 export default function DefaultLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -15,7 +16,14 @@ export default function DefaultLayout({ children }: { children: React.ReactNode 
             <MotionProvider>
               <EffectsProvider>
                 <BlockDissolveProvider>
-                  <main className="min-h-screen flex flex-col">{children}</main>
+                  <div className="min-h-screen flex flex-col">
+                    <div className="flex items-center justify-end border-b border-panel bg-paper px-4 py-2">
+                      <AuthButton />
+                    </div>
+                    <main id="content" className="flex-1 flex flex-col">
+                      {children}
+                    </main>
+                  </div>
                 </BlockDissolveProvider>
               </EffectsProvider>
             </MotionProvider>

@@ -29,12 +29,15 @@ class PathfinderScorer:
         langs = metrics.get("languages", {})
         if not langs:
             rarity_score = 0
-        else:
+        elif isinstance(langs, dict):
             top_langs = sorted(langs.items(), key=lambda x: x[1], reverse=True)[:3]
-            rarity_score = sum(self.RARITY_MAP.get(l.lower(), 20) for l, _ in top_langs) / len(top_langs)
+            rarity_score = sum(self.RARITY_MAP.get(str(l).lower(), 20) for l, _ in top_langs) / len(top_langs)
+        else:
+            top_langs = [str(l) for l in list(langs)[:3]]
+            rarity_score = sum(self.RARITY_MAP.get(l.lower(), 20) for l in top_langs) / len(top_langs)
 
         # 2. Commit Density (Simplified: normalized against expected high activity)
-        commits = metrics.get("total_commits", 0)
+        commits = metrics.get("total_commits", metrics.get("total_commits_approx", 0))
         density_score = min(100, (commits / 500) * 100)
 
         # 3. Project Complexity (Simplified: avg stars * forks per project)
@@ -128,7 +131,7 @@ async def run_prediction(username: str, cgpa: float, tier: str, target: str, sta
     # What-If Simulation
     report["prediction_delta"] = scorer.simulate_improvement(iq_data)
 
-    meta = ai.get_metadata() | {"api_version": API_VERSION}
+    meta = ai.get_metadata() | report.pop("_analysis_metadata", {}) | {"api_version": API_VERSION}
     return PredictSuccessResponse(
         data=report,
         metrics=metrics,
